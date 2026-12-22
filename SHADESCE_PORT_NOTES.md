@@ -160,3 +160,12 @@ The game entry-point smoke test now runs a board-engine scenario: it builds four
 GitHub Actions run [50963557407](https://github.com/Ryguy490/ShadesCe/actions/runs/50963557407) completed successfully and uploaded artifact `SHADES-standalone-asm` (artifact ID `17507875586`). This confirms that the expanded assembly source assembles and packages. The runtime self-test has not yet been executed in CEmu or on a calculator.
 
 **Known provisional detail:** the 16-cell storage capacity is an implementation buffer, not yet the original game's confirmed visible row count or difficulty threshold. The game-over height limits, exact tile geometry, scoring rules, menus/options, falling-tile controls, animation timing, persistent settings/high scores, and complete screen restoration still need to be ported.
+
+
+## Board logic follow-up — 2026-12-22
+
+Added a row-clear counter (`game_rows_cleared`) and `GameCheckOver`, which checks all four column heights against a caller-selected `game_over_limit`. The startup self-test now also verifies that exactly one row was cleared and checks both sides of the height-threshold comparison.
+
+GitHub Actions run [50963771432](https://github.com/Ryguy490/ShadesCe/actions/runs/50963771432) successfully assembled the expanded program and uploaded artifact `SHADES-standalone-asm` (artifact ID `17507821055`).
+
+This is still a source-level and assembly-build milestone. The 16-row storage buffer and exact gameplay threshold values remain provisional until the original v1.3 program's dimensions and difficulty constants are fully recovered. The runtime self-test still needs to be run in CEmu or on hardware.
