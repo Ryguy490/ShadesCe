@@ -37,6 +37,7 @@ BoardReset:
     ld hl,game_heights
     ld b,BOARD_COLS
     xor a
+    ld (game_rows_cleared),a
 .reset_heights:
     ld (hl),a
     inc hl
@@ -202,6 +203,7 @@ game_row:         db 0
 game_height:      db 0
 game_index:       db 0
 game_col_base:    dd 0
+game_rows_cleared: db 0
 
 
 ; Resolve all complete horizontal rows. A row clears only when all four
@@ -245,7 +247,10 @@ GameResolveRows:
     cp b
     jr nz,.next_row
 
-    ; Four matching tiles: remove the row, settle every column, and rescan.
+    ; Four matching tiles: count the clear, settle every column, and rescan.
+    ld a,(game_rows_cleared)
+    inc a
+    ld (game_rows_cleared),a
     ld a,(game_scan_row)
     call GameRemoveRow
     call GameResolveAllColumns
