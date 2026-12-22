@@ -120,6 +120,61 @@ start:
     ld (game_over_limit),a
     call GameCheckOver
     jp nc,board_test_failed
+
+    ; Check current-tile movement limits and random shade range.
+    ld a,0
+    ld (current_col),a
+    call GameMoveCurrentLeft
+    ld a,(current_col)
+    cp 0
+    jp nz,board_test_failed
+    ld a,3
+    ld (current_col),a
+    call GameMoveCurrentRight
+    ld a,(current_col)
+    cp 3
+    jp nz,board_test_failed
+    ld a,2
+    ld (current_col),a
+    call GameMoveCurrentLeft
+    ld a,(current_col)
+    cp 1
+    jp nz,board_test_failed
+    call GameMoveCurrentRight
+    ld a,(current_col)
+    cp 2
+    jp nz,board_test_failed
+    ld a,6
+    call GameSpawnCurrent
+    ld a,(current_shade)
+    cp 1
+    jp c,board_test_failed
+    cp 7
+    jp nc,board_test_failed
+
+    ; Hard-drop a known tile and confirm the next tile is spawned.
+    call BoardReset
+    ld a,2
+    ld (current_col),a
+    ld a,4
+    ld (current_shade),a
+    call GameDropCurrent
+    jp c,board_test_failed
+    ld a,(game_heights+2)
+    cp 1
+    jp nz,board_test_failed
+    ld a,(game_board+32)
+    cp 4
+    jp nz,board_test_failed
+    ld a,(current_col)
+    cp 1
+    jp nz,board_test_failed
+    ld a,(current_shade)
+    cp 1
+    jp c,board_test_failed
+    cp 7
+    jp nc,board_test_failed
+
     ld hl,board_ok
     jp board_test_message
 board_test_failed:
