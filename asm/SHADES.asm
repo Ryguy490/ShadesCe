@@ -112,6 +112,14 @@ start:
     ld a,(game_board+48)
     cp 6
     jp nz,board_test_failed
+    ld a,2
+    ld (game_over_limit),a
+    call GameCheckOver
+    jp c,board_test_failed
+    ld a,1
+    ld (game_over_limit),a
+    call GameCheckOver
+    jp nc,board_test_failed
     ld hl,board_ok
     jp board_test_message
 board_test_failed:
