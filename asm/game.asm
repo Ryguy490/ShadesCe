@@ -382,3 +382,26 @@ GameResolveAllColumns:
 
 game_scan_row:    db 0
 game_match_shade: db 0
+
+
+; Check the caller-selected game-over height threshold.
+; Input: game_over_limit (nonzero). Carry set if any column reaches it.
+GameCheckOver:
+    ld hl,game_heights
+    ld b,BOARD_COLS
+.check_height:
+    ld a,(hl)
+    ld c,a
+    ld a,(game_over_limit)
+    cp c
+    jr c,.game_over
+    jr z,.game_over
+    inc hl
+    djnz .check_height
+    or a
+    ret
+.game_over:
+    scf
+    ret
+
+game_over_limit: db 0
