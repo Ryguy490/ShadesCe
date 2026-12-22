@@ -169,3 +169,19 @@ Added a row-clear counter (`game_rows_cleared`) and `GameCheckOver`, which check
 GitHub Actions run [50963771432](https://github.com/Ryguy490/ShadesCe/actions/runs/50963771432) successfully assembled the expanded program and uploaded artifact `SHADES-standalone-asm` (artifact ID `17507821055`).
 
 This is still a source-level and assembly-build milestone. The 16-row storage buffer and exact gameplay threshold values remain provisional until the original v1.3 program's dimensions and difficulty constants are fully recovered. The runtime self-test still needs to be run in CEmu or on hardware.
+
+
+## Falling-tile state helpers — 2026-12-22
+
+Added provisional current-tile helpers to `asm/game.asm`:
+
+- `GameSpawnCurrent` initializes the current tile and selects a shade from a caller-configured range.
+- `GameRandomShade` uses an 8-bit LFSR and rejection sampling to return a shade in the configured range.
+- `GameMoveCurrentLeft` / `GameMoveCurrentRight` enforce the four-column bounds.
+- `GameDropCurrent` places the current tile, resolves the board, and spawns the next tile if the placement succeeds.
+
+The startup self-test now exercises movement boundaries, random shade bounds, hard-drop placement, next-tile spawning, row clearing, cascading merges, and game-over threshold checks.
+
+GitHub Actions run [50963903768](https://github.com/Ryguy490/ShadesCe/actions/runs/50963903768) successfully assembled and packaged this expanded source. Artifact `SHADES-standalone-asm` is available as artifact ID `17506129737`.
+
+The random shade count and spawn column are still provisional, and the helpers are not yet wired into a timed falling-tile game loop or renderer. The runtime self-test has not yet been executed on an emulator or calculator.
