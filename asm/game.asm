@@ -73,6 +73,7 @@ BoardPlaceTile:
 
     ld a,(game_col)
     call GameResolveColumn
+    call GameResolveRows
     or a
     ret
 
@@ -201,3 +202,178 @@ game_row:         db 0
 game_height:      db 0
 game_index:       db 0
 game_col_base:    dd 0
+
+
+; Resolve all complete horizontal rows. A row clears only when all four
+; columns contain the same nonzero shade at that row index. After a clear,
+; cells above the removed row shift down one position in each column, then
+; all columns are merged bottom-up. The scan restarts so chain clears resolve.
+GameResolveRows:
+    xor a
+    ld (game_scan_row),a
+.scan_rows:
+    ld a,(game_scan_row)
+    cp BOARD_ROWS
+    ret nc
+
+    ld a,0
+    call GameGetCellAtRow
+    jr c,.next_row
+    ld (game_match_shade),a
+
+    ld a,1
+    call GameGetCellAtRow
+    jr c,.next_row
+    ld b,a
+    ld a,(game_match_shade)
+    cp b
+    jr nz,.next_row
+
+    ld a,2
+    call GameGetCellAtRow
+    jr c,.next_row
+    ld b,a
+    ld a,(game_match_shade)
+    cp b
+    jr nz,.next_row
+
+    ld a,3
+    call GameGetCellAtRow
+    jr c,.next_row
+    ld b,a
+    ld a,(game_match_shade)
+    cp b
+    jr nz,.next_row
+
+    ; Four matching tiles: remove the row, settle every column, and rescan.
+    ld a,(game_scan_row)
+    call GameRemoveRow
+    call GameResolveAllColumns
+    xor a
+    ld (game_scan_row),a
+    jr .scan_rows
+
+.next_row:
+    ld a,(game_scan_row)
+    inc a
+    ld (game_scan_row),a
+    jr .scan_rows
+
+; Input A = column. Output A = tile at game_scan_row; carry if absent.
+GameGetCellAtRow:
+    ld (game_col),a
+    ld hl,game_heights
+    ld de,0
+    ld a,(game_col)
+    ld e,a
+    add hl,de
+    ld a,(hl)
+    ld b,a
+    ld a,(game_scan_row)
+    cp b
+    jr nc,.cell_missing
+
+    ld a,(game_col)
+    call GameColumnBase
+    ld a,(game_scan_row)
+    ld de,0
+    ld e,a
+    add hl,de
+    ld a,(hl)
+    or a
+    jr z,.cell_missing
+    ret
+
+.cell_missing:
+    xor a
+    scf
+    ret
+
+; Remove the row identified by game_scan_row from every column that reaches it.
+; Cells above the removed row shift down, and each affected column height drops.
+GameRemoveRow:
+    ld (game_scan_row),a
+    xor a
+    ld (game_col),a
+.remove_column:
+    ld a,(game_col)
+    ld hl,game_heights
+    ld de,0
+    ld e,a
+    add hl,de
+    ld a,(hl)
+    ld (game_height),a
+    ld b,a
+    ld a,(game_scan_row)
+    cp b
+    jr nc,.next_column
+
+    ; Destination is the removed cell; source begins one cell above it.
+    ld a,(game_col)
+    call GameColumnBase
+    ld a,(game_scan_row)
+    ld de,0
+    ld e,a
+    add hl,de
+    push hl
+    pop de
+    inc hl
+    push hl
+    push de
+
+    ; Copy count = column height - removed row - 1.
+    ld a,(game_height)
+    ld hl,0
+    ld l,a
+    ld a,(game_scan_row)
+    ld de,0
+    ld e,a
+    or a
+    sbc hl,de
+    dec hl
+    ld a,h
+    or l
+    jr z,.no_row_shift
+    push hl
+    pop bc
+    pop de
+    pop hl
+    ldir
+    jr .row_shifted
+
+.no_row_shift:
+    pop de
+    pop hl
+
+.row_shifted:
+    ld hl,game_heights
+    ld a,(game_col)
+    ld de,0
+    ld e,a
+    add hl,de
+    dec (hl)
+
+.next_column:
+    ld a,(game_col)
+    inc a
+    ld (game_col),a
+    cp BOARD_COLS
+    jr c,.remove_column
+    ret
+
+; Resolve vertical merges in all four columns.
+GameResolveAllColumns:
+    xor a
+    ld (game_col),a
+.resolve_all_loop:
+    ld a,(game_col)
+    call GameResolveColumn
+    ld a,(game_col)
+    inc a
+    ld (game_col),a
+    cp BOARD_COLS
+    jr c,.resolve_all_loop
+    ret
+
+game_scan_row:    db 0
+game_match_shade: db 0
