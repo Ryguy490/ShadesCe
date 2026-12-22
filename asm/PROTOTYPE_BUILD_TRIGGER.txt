@@ -1,0 +1,1 @@
+Build trigger for the standalone playable prototype. Source of truth is prototype.asm.
