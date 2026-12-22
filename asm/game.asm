@@ -50,8 +50,8 @@ BoardPlaceTile:
     jr nc,.place_failed
 
     ld hl,game_heights
+    ld de,0
     ld e,a
-    ld d,0
     add hl,de
     ld a,(hl)
     cp BOARD_ROWS
@@ -102,8 +102,8 @@ GameResolveColumn:
 
     ld hl,game_heights
     ld a,(game_col)
+    ld de,0
     ld e,a
-    ld d,0
     add hl,de
     ld a,(hl)
     cp 2
@@ -116,8 +116,8 @@ GameResolveColumn:
 .resolve_loop:
     ; Compare cell[index] with cell[index-1].
     ld a,(game_index)
+    ld de,0
     ld e,a
-    ld d,0
     ld hl,(game_col_base)
     add hl,de
     ld a,(hl)
@@ -131,8 +131,8 @@ GameResolveColumn:
     ; Shift all cells above the merged pair down by one.
     ; LDIR copies forward because destination is below source.
     ld a,(game_index)
+    ld de,0
     ld e,a
-    ld d,0
     ld hl,(game_col_base)
     add hl,de
     push hl
@@ -143,11 +143,11 @@ GameResolveColumn:
 
     ; Remaining cells = old height - index - 1.
     ld a,(game_height)
+    ld hl,0
     ld l,a
-    ld h,0
     ld a,(game_index)
+    ld de,0
     ld e,a
-    ld d,0
     or a
     sbc hl,de
     dec hl
@@ -169,8 +169,8 @@ GameResolveColumn:
     ; One tile was consumed; update the column height.
     ld hl,game_heights
     ld a,(game_col)
+    ld de,0
     ld e,a
-    ld d,0
     add hl,de
     dec (hl)
     ld a,(hl)
