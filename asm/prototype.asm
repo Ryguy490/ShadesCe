@@ -1,0 +1,300 @@
+; Playable first-pass SHADES CE prototype.
+; Controls: LEFT/RIGHT move, DOWN or ENTER hard-drops, MODE pauses,
+; CLEAR exits. Board geometry and timing are provisional pending recovery
+; of the original v1.3 screen constants.
+;
+; The board is four columns by sixteen stored rows. A falling tile descends
+; toward the top of the selected stack; landing invokes the native merge and
+; full-row-clear engine in game.asm.
+
+TILE_X := 128
+TILE_Y := 24
+TILE_W := 14
+TILE_H := 10
+TILE_STEP_X := 16
+TILE_STEP_Y := 12
+GRAVITY_TICKS := 30
+
+PrototypeStart:
+    call ti.RunIndicOff
+    call BoardReset
+    ld a,6
+    call GameSpawnCurrent
+    xor a
+    ld (current_row),a
+    ld a,0
+    ld (prototype_paused),a
+    ld (prototype_over),a
+    ld (prototype_tick),a
+    call PrototypeRender
+
+PrototypeLoop:
+    call ti.GetCSC
+    or a
+    jr z,.tick
+    cp ti.skClear
+    jp z,PrototypeExit
+    cp ti.skLeft
+    jr nz,.not_left
+    call GameMoveCurrentLeft
+    call PrototypeRender
+    jr .tick
+.not_left:
+    cp ti.skRight
+    jr nz,.not_right
+    call GameMoveCurrentRight
+    call PrototypeRender
+    jr .tick
+.not_right:
+    cp ti.skDown
+    jr z,.hard_drop
+    cp ti.skEnter
+    jr nz,.not_drop
+.hard_drop:
+    ld a,(prototype_over)
+    or a
+    jr nz,.tick
+    call PrototypeHardDrop
+    call PrototypeRender
+    jr .tick
+.not_drop:
+    cp ti.skMode
+    jr nz,.tick
+    ld a,(prototype_paused)
+    xor 1
+    ld (prototype_paused),a
+    call PrototypeRender
+
+.tick:
+    call ti.boot.Delay10ms
+    ld a,(prototype_over)
+    or a
+    jr nz,PrototypeLoop
+    ld a,(prototype_paused)
+    or a
+    jr nz,PrototypeLoop
+    ld a,(prototype_tick)
+    inc a
+    cp GRAVITY_TICKS
+    jr c,.save_tick
+    xor a
+    ld (prototype_tick),a
+    call PrototypeGravity
+    call PrototypeRender
+    jr PrototypeLoop
+.save_tick:
+    ld (prototype_tick),a
+    jr PrototypeLoop
+
+; Advance one screen row, or settle when the tile reaches the top of the stack.
+PrototypeGravity:
+    ld a,(current_col)
+    ld hl,game_heights
+    ld de,0
+    ld e,a
+    add hl,de
+    ld a,(hl)
+    ld b,a
+    ld a,BOARD_ROWS-1
+    sub b
+    ld b,a                  ; B = landing screen row
+    ld a,(current_row)
+    cp b
+    jr nc,.land
+    inc a
+    ld (current_row),a
+    ret
+.land:
+    jp PrototypeLandCurrent
+
+PrototypeHardDrop:
+    ld a,(current_col)
+    ld hl,game_heights
+    ld de,0
+    ld e,a
+    add hl,de
+    ld a,(hl)
+    ld b,a
+    ld a,BOARD_ROWS-1
+    sub b
+    ld (current_row),a
+    jp PrototypeLandCurrent
+
+PrototypeLandCurrent:
+    ld a,(current_shade)
+    ld b,a
+    ld a,(current_col)
+    call BoardPlaceTile
+    jr nc,.placed
+    ld a,1
+    ld (prototype_over),a
+    ret
+.placed:
+    ld a,(game_shade_count)
+    call GameSpawnCurrent
+    xor a
+    ld (current_row),a
+    ret
+
+; Full redraw. Board data is stored bottom-up; screen rows are top-down.
+PrototypeRender:
+    call ti.ClrScrn
+    call ti.HomeUp
+    ld hl,prototype_title
+    call ti.PutS
+    call ti.NewLine
+    ld hl,prototype_controls
+    call ti.PutS
+
+    ; Outer playfield border.
+    ld hl,126
+    ld (fr16_x),hl
+    ld hl,22
+    ld (fr16_y),hl
+    ld hl,68
+    ld (fr16_w),hl
+    ld hl,196
+    ld (fr16_h),hl
+    ld hl,0FFFFh
+    ld (fr16_color),hl
+    call DrawRect16
+
+    xor a
+    ld (render_col),a
+.render_column:
+    ld a,(render_col)
+    call GameColumnBase
+    ld (render_base),hl
+    xor a
+    ld (render_row),a
+.render_cell:
+    ld a,(render_row)
+    ld e,a
+    ld d,0
+    ld hl,(render_base)
+    add hl,de
+    ld a,(hl)
+    or a
+    jr z,.next_cell
+    ld (render_shade),a
+    call PrototypeCellPosition
+    ld a,(render_shade)
+    call PrototypeShadeColor
+    ld (fr16_color),hl
+    call PrototypeDrawTile
+.next_cell:
+    ld a,(render_row)
+    inc a
+    ld (render_row),a
+    cp BOARD_ROWS
+    jr c,.render_cell
+    ld a,(render_col)
+    inc a
+    ld (render_col),a
+    cp BOARD_COLS
+    jr c,.render_column
+
+    ; Current falling tile.
+    ld a,(prototype_over)
+    or a
+    jr nz,.render_overlay
+    ld a,(current_col)
+    ld (render_col),a
+    ld a,(current_row)
+    ld b,a
+    ld a,BOARD_ROWS-1
+    sub b
+    ld (render_row),a
+    call PrototypeCellPosition
+    ld a,(current_shade)
+    call PrototypeShadeColor
+    ld (fr16_color),hl
+    call PrototypeDrawTile
+
+.render_overlay:
+    ld a,(prototype_over)
+    or a
+    jr z,.paused_overlay
+    call ti.NewLine
+    ld hl,prototype_game_over
+    call ti.PutS
+    ret
+.paused_overlay:
+    ld a,(prototype_paused)
+    or a
+    ret z
+    call ti.NewLine
+    ld hl,prototype_paused_text
+    call ti.PutS
+    ret
+
+; Compute tile top-left from render_col and top-down render_row.
+PrototypeCellPosition:
+    ld a,(render_col)
+    ld hl,TILE_STEP_X
+    ld b,a
+    or a
+    jr z,.x_ready
+.x_loop:
+    add hl,TILE_STEP_X
+    djnz .x_loop
+.x_ready:
+    ld de,TILE_X
+    add hl,de
+    ld (fr16_x),hl
+
+    ld a,(render_row)
+    ld hl,TILE_STEP_Y
+    ld b,a
+    or a
+    jr z,.y_ready
+.y_loop:
+    add hl,TILE_STEP_Y
+    djnz .y_loop
+.y_ready:
+    ld de,TILE_Y
+    add hl,de
+    ld (fr16_y),hl
+    ret
+
+; A = shade 1..6, returns RGB565 color in HL.
+PrototypeShadeColor:
+    dec a
+    add a,a
+    ld e,a
+    ld d,0
+    ld hl,prototype_palette
+    add hl,de
+    ld e,(hl)
+    inc hl
+    ld d,(hl)
+    ex de,hl
+    ret
+
+PrototypeDrawTile:
+    ld hl,TILE_W
+    ld (fr16_w),hl
+    ld hl,TILE_H
+    ld (fr16_h),hl
+    call FillRect16
+    ret
+
+PrototypeExit:
+    call ti.ClrScrn
+    call ti.DrawStatusBar
+    ei
+    ret
+
+prototype_title:       db "SHADES CE - NATIVE TEST",0
+prototype_controls:   db "LEFT/RIGHT move  DOWN drop",0
+prototype_game_over:  db "GAME OVER - CLEAR exits",0
+prototype_paused_text: db "PAUSED - MODE resumes",0
+prototype_palette:    dw 0xFFFF,0xFFE0,0x07FF,0x07E0,0xF81F,0xF800
+current_row:          db 0
+prototype_paused:     db 0
+prototype_over:       db 0
+prototype_tick:       db 0
+render_col:           db 0
+render_row:           db 0
+render_shade:         db 0
+render_base:          dd 0
