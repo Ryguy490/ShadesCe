@@ -81,10 +81,10 @@ PrototypeLoop:
     ld (prototype_tick),a
     call PrototypeGravity
     call PrototypeRender
-    jr PrototypeLoop
+    jp PrototypeLoop
 .save_tick:
     ld (prototype_tick),a
-    jr PrototypeLoop
+    jp PrototypeLoop
 
 ; Advance one screen row, or settle when the tile reaches the top of the stack.
 PrototypeGravity:
