@@ -1,5 +1,5 @@
 ; Playable first-pass SHADES CE prototype.
-; Controls: LEFT/RIGHT move, DOWN or ENTER hard-drops, MODE pauses,
+; Controls: LEFT/RIGHT move, 2ND hard-drops, MODE pauses,
 ; CLEAR exits. Board geometry and timing are provisional pending recovery
 ; of the original v1.3 screen constants.
 ;
@@ -46,10 +46,9 @@ PrototypeLoop:
     call PrototypeRender
     jr .tick
 .not_right:
-    cp ti.skDown
+    cp ti.sk2nd
     jr z,.hard_drop
-    cp ti.skEnter
-    jr nz,.not_drop
+    jr .not_drop
 .hard_drop:
     ld a,(prototype_over)
     or a
