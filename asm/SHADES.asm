@@ -3,11 +3,9 @@ include 'include/tiformat.inc'
 include 'include/ti84pceg.inc'
 format ti executable 'SHADES'
 
-; Shades CE standalone native port
-; This first build validates the native executable format and OS handoff.
-; CI uses the current fasmg-ez80 bootstrap, not the older bundled binary.
-; The CI bootstrap creates its local bin/ output directory before self-building.
-; Gameplay modules are being ported from the tokenized BASIC original.
+; Standalone SHADES CE native eZ80 port.
+; This smoke test uses the OS's normal 16bpp RGB565 framebuffer.
+; Gameplay modules will replace the temporary text screen as the port grows.
 
 start:
     call ti.RunIndicOff
@@ -21,6 +19,19 @@ start:
     call ti.NewLine
     ld hl, prompt
     call ti.PutS
+
+    ; Draw a small RGB565 test tile using the native framebuffer routine.
+    ld hl, 12
+    ld (fr16_x),hl
+    ld hl, 92
+    ld (fr16_y),hl
+    ld hl, 96
+    ld (fr16_w),hl
+    ld hl, 36
+    ld (fr16_h),hl
+    ld hl, 0F800h
+    ld (fr16_color),hl
+    call FillRect16
 
 key_loop:
     call ti.GetCSC
@@ -46,7 +57,7 @@ exit_program:
 banner:
     db "SHADES CE",0
 status:
-    db "Standalone ASM port - build test",0
+    db "Standalone ASM - native 16bpp test",0
 prompt:
     db "CLEAR exits. ENTER refreshes.",0
 waiting:
