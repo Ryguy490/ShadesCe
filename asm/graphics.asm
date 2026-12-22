@@ -1,67 +1,84 @@
-; Native 8bpp rectangle primitive for the Shades port.
-; Inputs:
-;   A  = palette index
-;   DE = x coordinate
-;   L  = y coordinate
-;   BC = width
-;   H  = height
-; Clipping is the caller's responsibility.
-; Uses ti.vRam (320x240, 8bpp). Not re-entrant.
+; Native 16bpp RGB565 filled rectangle.
+;
+; Parameters are stored in the 24-bit project data slots below:
+;   fr16_x, fr16_y = top-left pixel coordinate
+;   fr16_w, fr16_h = rectangle width and height in pixels
+;   fr16_color     = little-endian RGB565 color word
+;
+; The TI-84 Plus CE OS framebuffer is 320x240, 16bpp, at ti.vRam.
+; This routine intentionally does not change LCD mode or clip coordinates.
+; Caller must keep x/y/width/height inside the display bounds.
+; Clobbers A, BC, DE, HL.
 
-FillRect8:
-    ld (fr8_color),a
+FillRect16:
     ld a,b
     or c
     ret z
-    ld a,h
-    or a
+    ld bc,(fr16_w)
+    ld a,b
+    or c
     ret z
-    ld (fr8_x),de
-    ld a,l
-    ld (fr8_y),a
-    ld a,h
-    ld (fr8_h),a
-    ld (fr8_w),bc
+    ld bc,(fr16_h)
+    ld a,b
+    or c
+    ret z
 
-    ld a,160
-    ld h,a
-    ld a,(fr8_y)
-    ld l,a
-    mlt hl
-    add hl,hl
-    ld de,(fr8_x)
+    ; Start at vRam + (y * 640) + (x * 2).
+    ld hl,ti.vRam
+    ld bc,(fr16_y)
+    ld de,640
+.fr16_y_offset:
+    ld a,b
+    or c
+    jr z,.fr16_x_offset
     add hl,de
-    ld de,ti.vRam
-    add hl,de
-
-.fr8_row:
-    ld a,(fr8_color)
-    ld (hl),a
-    ld bc,(fr8_w)
     dec bc
-    jr z,.fr8_single
-    push hl
-    pop de
-    inc de
-    ldir
-    inc hl
-    jr .fr8_advance
-.fr8_single:
-    inc hl
-.fr8_advance:
-    ld de,320
-    add hl,de
-    ld de,(fr8_w)
-    or a
-    sbc hl,de
-    ld a,(fr8_h)
-    dec a
-    ld (fr8_h),a
-    jr nz,.fr8_row
-    ret
+    jr .fr16_y_offset
 
-fr8_color: db 0
-fr8_x:     dw 0
-fr8_y:     db 0
-fr8_h:     db 0
-fr8_w:     dw 0
+.fr16_x_offset:
+    ld bc,(fr16_x)
+    add bc,bc
+    add hl,bc
+
+.fr16_row:
+    ld (fr16_rowptr),hl
+    ld bc,(fr16_w)
+    ld a,b
+    or c
+    jr z,.fr16_next_row
+    ld a,(fr16_color)
+    ld (fr16_low),a
+    ld a,(fr16_color+1)
+    ld (fr16_high),a
+.fr16_pixel:
+    ld a,(fr16_low)
+    ld (hl),a
+    inc hl
+    ld a,(fr16_high)
+    ld (hl),a
+    inc hl
+    dec bc
+    ld a,b
+    or c
+    jr nz,.fr16_pixel
+
+.fr16_next_row:
+    ld bc,(fr16_h)
+    dec bc
+    ld (fr16_h),bc
+    ld a,b
+    or c
+    ret z
+    ld hl,(fr16_rowptr)
+    ld de,640
+    add hl,de
+    jr .fr16_row
+
+fr16_x:      dd 0
+fr16_y:      dd 0
+fr16_w:      dd 0
+fr16_h:      dd 0
+fr16_color:  dd 0
+fr16_rowptr: dd 0
+fr16_low:    db 0
+fr16_high:   db 0
