@@ -3,7 +3,7 @@ include 'include/tiformat.inc'
 include 'include/ti84pceg.inc'
 format ti executable 'SHADES'
 
-; Standalone native eZ80 SHADES CE prototype. No CelticCE runtime required.
+; Standalone native eZ80 SHADES CE prototype.
 
 start:
     jp PrototypeStart
