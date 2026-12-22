@@ -176,7 +176,22 @@ PrototypeRender:
     or a
     jr z,.next_cell
     ld (render_shade),a
+    ; Board storage is bottom-up; invert its row for screen coordinates.
+    ld a,BOARD_ROWS-1
+    ld b,a
+    ld a,(render_row)
+    ld c,a
+    ld a,b
+    sub c
+    ld (render_row),a
     call PrototypeCellPosition
+    ld a,BOARD_ROWS-1
+    ld b,a
+    ld a,(render_row)
+    ld c,a
+    ld a,b
+    sub c
+    ld (render_row),a
     ld a,(render_shade)
     call PrototypeShadeColor
     ld (fr16_color),hl
@@ -284,7 +299,7 @@ PrototypeExit:
     ret
 
 prototype_title:       db "SHADES CE - NATIVE TEST",0
-prototype_controls:   db "LEFT/RIGHT move  DOWN drop",0
+prototype_controls:   db "LEFT/RIGHT move  2ND drop",0
 prototype_game_over:  db "GAME OVER - CLEAR exits",0
 prototype_paused_text: db "PAUSED - MODE resumes",0
 prototype_palette:    dw 0FFFFh,0FFE0h,007FFh,007E0h,0F81Fh,0F800h
