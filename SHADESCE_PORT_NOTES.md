@@ -1,0 +1,116 @@
+# Shades CE standalone assembly port
+
+## Objective
+
+Rebuild the uploaded `SHADESCE.8xp` as a standalone TI-84 Plus CE eZ80 assembly program that Cesium can launch, with no CelticCE Flash App or CelticCE OS hooks installed.
+
+## Original artifact inspected
+
+- File: `SHADESCE.8xp`
+- TI variable name: `SHADESCE`
+- TI-83 Plus family file signature: `**TI83F*`
+- Variable type: `0x05` (TI-BASIC program)
+- Tokenized program body: 4,835 bytes
+- This is a compiled/tokenized BASIC program, not assembly source or a ready-to-run native assembly binary.
+- The current uploaded version corresponds to the v1.3 release described by the author on Cemetech (January 2025).
+
+## Reverse-engineering progress
+
+A first-pass token-level listing has now been generated from the 4,835-byte program body using the TI-84 Plus CE token catalog. The listing is sufficient to identify the major program structure and CelticCE calls, but it is not yet a fully validated source reconstruction. In particular, some token encodings and formatting still need cross-checking before treating the listing as an authoritative source file.
+
+### Confirmed program structure
+
+1. **Runtime dependency guard:** the program checks for the CelticCE service and displays the message `Get Celtic CE to run this: bit.ly/CelticCE` before returning if the required service is unavailable.
+2. **Initialization:** configures graph-screen state, initializes the `SHADE` settings list and `L₆` palette data, then draws the title/menu.
+3. **Main menu:** Start, Options, Quit.
+4. **Options:** background color, tile theme, and difficulty (Easy / Normal / Hard). The selected settings are stored in `ʟSHADE`.
+5. **Gameplay:** uses a 4-column board represented through list data, a falling tile, left/right movement, fast drop, a landing/ghost indicator, score, and per-difficulty high scores.
+6. **Pause menu:** Resume, Restart, Menu.
+7. **Game over:** displays the score and a new-high-score message when applicable.
+8. **Exit/cleanup:** deletes temporary lists, clears the graph display, archives `ʟSHADE`, restores graph data, deletes its temporary graph database, and calls CelticCE screen-reset functionality.
+
+### CelticCE calls identified
+
+The first-pass listing identifies these call IDs and their documented services:
+
+| Call | Count | CelticCE service | Porting requirement |
+|---|---:|---|---|
+| `det(0,...)` | 1 | ReadLine (Celtic 2 CSE) | Determine exact dependency-check semantics; replace with a native availability/service check or remove the guard in the standalone build. |
+| `det(15,...)` | 46 | FillRect (Doors CE 9) | Arguments are color low byte, color high byte, x, y, width, height. Implement filled-rectangle drawing with equivalent RGB565 colors and clipping. |
+| `det(58,...)` | 1 | ShiftScreen | Arguments are direction, amount, x, y, width, height. The observed call shifts down (direction 1) by one tile-height within the board region during row-clear animation. |
+| `det(60,...)` | 4 | DrawRect | Arguments are color low byte, color high byte, x, y, width, height. Implement rectangle outlines for option/theme indicators and tile animations. |
+| `det(68,...)` | 1 | HorizLine | Implement horizontal line drawing. |
+| `det(69,...)` | 1 | VertLine | Implement vertical line drawing. |
+| `det(82,...)` | 1 | ResetScreen | Replace with native screen-state restoration/cleanup. |
+
+The call counts are from a first-pass token scan and should be rechecked against the final validated disassembly before implementation sign-off.
+
+## Gameplay and data observations
+
+- The game is intentionally drawn in the graph-screen area, rather than using the entire calculator display.
+- The board state is stored in `L₁`; per-column merge/height bookkeeping uses `L₃`.
+- `L₆` contains the palette/theme color values.
+- `ʟSHADE` stores persistent preferences and high scores.
+- The program includes the v1.3 settings: multiple background colors, grayscale/blue/red tile themes, and three difficulty settings.
+- Row clears shift the board and then perform merge/condense logic; this is a key gameplay rule that must be preserved.
+- Pause, restart, and return-to-menu are implemented in the original flow.
+
+## Porting implications
+
+This cannot safely be converted by changing the file extension or wrapping the existing program. A real port must reconstruct the program's control flow and replace CelticCE-dependent operations with native eZ80 code.
+
+The graphics calls are a manageable, finite replacement surface: filled rectangles, outlines, horizontal/vertical lines, screen-region shifting, and screen reset. CelticCE documents these routines in top-left-origin pixel coordinates on the 320×240 display. The observed row-clear shift call uses direction 1 (down) and shifts a bounded board region by the tile height. The larger remaining task is to reproduce the BASIC game loop, list-based board/merge logic, menus, key handling, persistent settings/high scores, and visual timing in assembly.
+
+The TI-84 Plus CE assembly packaging format is also confirmed: a standalone executable is an assembly program variable (commonly distributed as an `.8xp`) with the CE assembly token/header, not a BASIC program renamed to `.8xp`. The build must use a real eZ80 assembler and a matching CE equates/include set; the reference tutorial demonstrates the `tExtTok,tAsm84CeCmp` header and `userMem-2` origin.
+
+## Required next work
+
+1. Validate the token listing against a second TI-84 Plus CE token decoder, including the opening CelticCE guard and all string/data boundaries.
+2. Extract the full settings/palette constants and document the exact board/list layout and merge/row-clear algorithm.
+3. Define native routines for RGB565 drawing, rectangle fill/outline, horizontal/vertical lines, region shifting, key polling, and screen restoration.
+4. Reimplement menu/options/gameplay/pause/game-over/save behavior in eZ80 assembly.
+5. Establish a reproducible CEdev/assembler build and generate a correctly packaged TI-84 Plus CE assembly program.
+6. Test the executable in an emulator and on hardware, then verify Cesium launch and clean exit.
+
+## Safety and compatibility constraints
+
+- Keep the original `SHADESCE.8xp` unchanged.
+- Do not claim the port is complete until a compiled executable has been produced and tested.
+- Do not require the CelticCE app or its hooks at runtime.
+- Preserve the original user-visible behavior unless a change is explicitly approved.
+
+## Current status
+
+The original BASIC program has been partially disassembled and the CelticCE dependency surface has been identified. This is meaningful reverse-engineering progress, not a completed port. No standalone assembly source or executable has been built yet.
+
+
+## Native assembly project started
+
+A first native assembly project has now been added under `asm/`:
+
+- `asm/SHADES.asm`: TI-84 Plus CE executable entry point and OS handoff smoke-test screen.
+- `asm/graphics.asm`: first native 8bpp filled-rectangle routine (`FillRect8`), using the CE framebuffer at `ti.vRam`.
+- `asm/include/`: eZ80 instruction macros, TI file-format macros, and CE OS equates.
+- `.github/workflows/build-shadesce.yml`: CI workflow to build a `SHADES.8xp` artifact.
+
+The first CI attempt exposed a toolchain-version mismatch: the bundled fasmg binary was older than the eZ80 macro files. The workflow has been changed to build a current fasmg from the upstream eZ80 assembler project before assembling. This corrected workflow is currently running; its result must be checked before calling the executable buildable.
+
+**Important:** `SHADES.asm` is currently only a boot/OS-return smoke test, not the playable Shades game. `FillRect8` is the first graphics primitive and is not yet wired into the game UI. No playable standalone port is complete. The next implementation work is the remaining graphics primitives, keypad/game state machine, original tile merge/row-clear logic, settings and high-score persistence, followed by emulator/hardware testing.
+
+
+### Build validation update
+
+The CI bootstrap now successfully installs a current upstream fasmg binary. The subsequent assembly step still fails while parsing the upstream eZ80 macro include at `execute =assume? value` (line 58 of `ez80.alm`). This is a toolchain/macro compatibility failure, not a game-code diagnostic. No `SHADES.8xp` artifact was produced.
+
+The next build task is to resolve the fasmg-eZ80 macro/tool version pairing (or switch the project to a compatible SPASM-NG/CE assembly build path) and obtain a clean assembly of the smoke-test executable before adding game logic.
+
+
+## Build validation: first native executable produced
+
+The FASMG failure was caused by the project include setup omitting the required `commands.alm` CALM command definitions. The build now uses the matching prebuilt FASMG binary from CE-Programming/asm-docs, and `ez80.inc` includes `commands.alm` before `ez80.alm`.
+
+The first assembly diagnostic then exposed invalid byte-register stores in `FillRect8`; those were corrected by moving the values through A.
+
+GitHub Actions run **50961366411** completed successfully on 2026-12-22. It produced `SHADES.8xp` (374 bytes), which was inspected and identified as a TI-83+ family assembly program file. Artifact: `SHADES-standalone-asm`.
+
+**Scope warning:** this is the first successfully assembled native executable / boot-screen smoke test. It is not yet a playable Shades port. The current program displays a standalone test screen and handles Enter/Clear; gameplay, menus, tile logic, options, persistence, and full graphics remain to be implemented and tested.
