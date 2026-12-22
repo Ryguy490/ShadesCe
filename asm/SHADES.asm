@@ -33,9 +33,9 @@ start:
     ld (fr16_color),hl
     call FillRect16
 
-    ; Build four columns with [shade 1, shade 3, shade 1].
-    ; The shared shade-3 row clears; the two shade-1 tiles in each
-    ; column then fall together and merge into shade 2.
+    ; Build four columns with distinct bottom/top shades and a shared middle shade 3.
+    ; The shared shade-3 row clears; each matching bottom/top pair
+    ; then falls together and merges into a darker shade.
     call BoardReset
     ld a,0
     ld b,1
@@ -50,7 +50,7 @@ start:
     call BoardPlaceTile
     jr c,board_test_failed
     ld a,1
-    ld b,1
+    ld b,2
     call BoardPlaceTile
     jr c,board_test_failed
     ld a,1
@@ -58,11 +58,11 @@ start:
     call BoardPlaceTile
     jr c,board_test_failed
     ld a,1
-    ld b,1
+    ld b,2
     call BoardPlaceTile
     jr c,board_test_failed
     ld a,2
-    ld b,1
+    ld b,4
     call BoardPlaceTile
     jr c,board_test_failed
     ld a,2
@@ -70,11 +70,11 @@ start:
     call BoardPlaceTile
     jr c,board_test_failed
     ld a,2
-    ld b,1
+    ld b,4
     call BoardPlaceTile
     jr c,board_test_failed
     ld a,3
-    ld b,1
+    ld b,5
     call BoardPlaceTile
     jr c,board_test_failed
     ld a,3
@@ -82,7 +82,7 @@ start:
     call BoardPlaceTile
     jr c,board_test_failed
     ld a,3
-    ld b,1
+    ld b,5
     call BoardPlaceTile
     jr c,board_test_failed
     ld a,(game_heights)
@@ -101,13 +101,13 @@ start:
     cp 2
     jr nz,board_test_failed
     ld a,(game_board+16)
-    cp 2
+    cp 3
     jr nz,board_test_failed
     ld a,(game_board+32)
-    cp 2
+    cp 5
     jr nz,board_test_failed
     ld a,(game_board+48)
-    cp 2
+    cp 6
     jr nz,board_test_failed
     ld hl,board_ok
     jr board_test_message
