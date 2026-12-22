@@ -63,8 +63,8 @@ BoardPlaceTile:
     ld a,(game_col)
     call GameColumnBase
     ld a,(game_row)
+    ld de,0
     ld e,a
-    ld d,0
     add hl,de
     ld a,(game_shade)
     ld (hl),a
