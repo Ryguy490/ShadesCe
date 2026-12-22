@@ -97,6 +97,9 @@ start:
     ld a,(game_heights+3)
     cp 1
     jp nz,board_test_failed
+    ld a,(game_rows_cleared)
+    cp 1
+    jp nz,board_test_failed
     ld a,(game_board)
     cp 2
     jp nz,board_test_failed
