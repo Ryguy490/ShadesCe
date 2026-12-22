@@ -66,7 +66,7 @@ PrototypeLoop:
     call PrototypeRender
 
 .tick:
-    call ti.boot.Delay10ms
+    call ti.Delay10ms
     ld a,(prototype_over)
     or a
     jr nz,PrototypeLoop
