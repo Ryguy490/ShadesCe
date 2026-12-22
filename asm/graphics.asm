@@ -79,3 +79,104 @@ fr16_color:  dd 0
 fr16_rowptr: dd 0
 fr16_low:    db 0
 fr16_high:   db 0
+
+; Draw an unfilled rectangle using four one-pixel FillRect16 passes.
+; Uses the same fr16_* parameter block. The original parameters are restored.
+DrawRect16:
+    ld bc,(fr16_w)
+    ld a,b
+    or c
+    ret z
+    ld bc,(fr16_h)
+    ld a,b
+    or c
+    ret z
+
+    ld hl,(fr16_x)
+    ld (dr16_x),hl
+    ld hl,(fr16_y)
+    ld (dr16_y),hl
+    ld hl,(fr16_w)
+    ld (dr16_w),hl
+    ld hl,(fr16_h)
+    ld (dr16_h),hl
+
+    ; Top edge.
+    ld hl,1
+    ld (fr16_h),hl
+    call FillRect16
+
+    ; Bottom edge.
+    ld hl,(dr16_y)
+    ld de,(dr16_h)
+    add hl,de
+    dec hl
+    ld (fr16_y),hl
+    ld hl,(dr16_h)
+    ld (fr16_h),hl
+    ld hl,1
+    ld (fr16_h),hl
+    call FillRect16
+
+    ; Left edge.
+    ld hl,(dr16_x)
+    ld (fr16_x),hl
+    ld hl,(dr16_y)
+    ld (fr16_y),hl
+    ld hl,1
+    ld (fr16_w),hl
+    ld hl,(dr16_h)
+    ld (fr16_h),hl
+    call FillRect16
+
+    ; Right edge.
+    ld hl,(dr16_x)
+    ld de,(dr16_w)
+    add hl,de
+    dec hl
+    ld (fr16_x),hl
+    ld hl,1
+    ld (fr16_w),hl
+    ld hl,(dr16_h)
+    ld (fr16_h),hl
+    call FillRect16
+
+    ; Restore caller's rectangle parameters.
+    ld hl,(dr16_x)
+    ld (fr16_x),hl
+    ld hl,(dr16_y)
+    ld (fr16_y),hl
+    ld hl,(dr16_w)
+    ld (fr16_w),hl
+    ld hl,(dr16_h)
+    ld (fr16_h),hl
+    ret
+
+; Horizontal and vertical line helpers share the rectangle parameter block.
+; HLine16 uses fr16_x, fr16_y, fr16_w, fr16_color.
+HLine16:
+    ld hl,(fr16_h)
+    ld (line16_saved),hl
+    ld hl,1
+    ld (fr16_h),hl
+    call FillRect16
+    ld hl,(line16_saved)
+    ld (fr16_h),hl
+    ret
+
+; VLine16 uses fr16_x, fr16_y, fr16_h, fr16_color.
+VLine16:
+    ld hl,(fr16_w)
+    ld (line16_saved),hl
+    ld hl,1
+    ld (fr16_w),hl
+    call FillRect16
+    ld hl,(line16_saved)
+    ld (fr16_w),hl
+    ret
+
+dr16_x:       dd 0
+dr16_y:       dd 0
+dr16_w:       dd 0
+dr16_h:       dd 0
+line16_saved: dd 0
