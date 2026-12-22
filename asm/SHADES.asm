@@ -33,6 +33,30 @@ start:
     ld (fr16_color),hl
     call FillRect16
 
+    ; Verify that two adjacent equal tiles merge into one darker tile.
+    call BoardReset
+    ld a,0
+    ld b,1
+    call BoardPlaceTile
+    jr c,board_test_failed
+    ld a,0
+    ld b,1
+    call BoardPlaceTile
+    jr c,board_test_failed
+    ld a,(game_heights)
+    cp 1
+    jr nz,board_test_failed
+    ld a,(game_board)
+    cp 2
+    jr nz,board_test_failed
+    ld hl,board_ok
+    jr board_test_message
+board_test_failed:
+    ld hl,board_failed
+board_test_message:
+    call ti.NewLine
+    call ti.PutS
+
 key_loop:
     call ti.GetCSC
     or a
@@ -62,6 +86,10 @@ prompt:
     db "CLEAR exits. ENTER refreshes.",0
 waiting:
     db "Native executable loaded.",0
+board_ok:
+    db "Board merge self-test: PASS",0
+board_failed:
+    db "Board merge self-test: FAIL",0
 
 include 'graphics.asm'
 include 'game.asm'
