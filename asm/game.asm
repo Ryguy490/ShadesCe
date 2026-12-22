@@ -45,7 +45,9 @@ BoardReset:
 
 BoardPlaceTile:
     ld (game_col),a
-    ld (game_shade),b
+    ld a,b
+    ld (game_shade),a
+    ld a,(game_col)
     cp BOARD_COLS
     jr nc,.place_failed
 
