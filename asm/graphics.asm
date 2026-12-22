@@ -11,9 +11,6 @@
 ; Clobbers A, BC, DE, HL.
 
 FillRect16:
-    ld a,b
-    or c
-    ret z
     ld bc,(fr16_w)
     ld a,b
     or c
