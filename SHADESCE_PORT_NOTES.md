@@ -185,3 +185,23 @@ The startup self-test now exercises movement boundaries, random shade bounds, ha
 GitHub Actions run [50963903768](https://github.com/Ryguy490/ShadesCe/actions/runs/50963903768) successfully assembled and packaged this expanded source. Artifact `SHADES-standalone-asm` is available as artifact ID `17506129737`.
 
 The random shade count and spawn column are still provisional, and the helpers are not yet wired into a timed falling-tile game loop or renderer. The runtime self-test has not yet been executed on an emulator or calculator.
+
+## First playable native prototype — 2026-12-22
+
+A first interactive falling-tile prototype is now wired into the standalone executable entry point. It is a test build, not a faithful v1.3 visual recreation yet.
+
+Implemented in `asm/prototype.asm`:
+
+- Timed gravity with a visible falling tile.
+- Four-column, sixteen-storage-row playfield renderer using the native RGB565 framebuffer.
+- Left/right movement.
+- Down or Enter hard drop.
+- Mode pauses/resumes.
+- Clear exits cleanly back to the OS.
+- Tile colors use a provisional six-color palette.
+- Landed tiles feed the existing merge, row-clear, and chain-settling engine.
+- Full-column placement failure ends the prototype run.
+
+The executable assembles successfully in GitHub Actions run [#51](https://github.com/Ryguy490/ShadesCe/actions/runs/50964460411). The `SHADES-standalone-asm` artifact is 1,304 bytes (artifact ID `17508565386`).
+
+**Important testing caveat:** this confirms assembly and TI-84 Plus CE program packaging only. The prototype has not yet been launched in CEmu or on calculator hardware. The board dimensions, palette, gravity rate, spawn column, and controls are provisional where they have not been confirmed from the original v1.3 source. Scoring, menus/options, pause menu, high-score persistence, difficulty-specific thresholds, ghost/landing guide, and original animations remain future work. The game should be treated as an early test prototype.
