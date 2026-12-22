@@ -1,0 +1,92 @@
+name: CEmu headless runtime smoke test
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'asm/**'
+      - '.github/workflows/**'
+      - 'SHADESCE_PORT_NOTES.md'
+  push:
+    branches: [standalone-native-asm]
+    paths:
+      - 'asm/**'
+      - '.github/workflows/**'
+      - 'SHADESCE_PORT_NOTES.md'
+  workflow_dispatch:
+
+jobs:
+  cemu-smoke-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build SHADES CE program
+        working-directory: asm
+        run: |
+          mkdir -p bin ../dist
+          curl -L --fail --silent --show-error \
+            https://raw.githubusercontent.com/CE-Programming/asm-docs/master/programs/fasmg-linux \
+            -o bin/fasmg
+          chmod +x bin/fasmg
+          ./bin/fasmg SHADES.asm ../dist/SHADES.8xp
+          test -s ../dist/SHADES.8xp
+
+      - name: Build CEmu headless runner
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential git unzip
+          git clone --depth 1 https://github.com/CE-Programming/CEmu.git /tmp/CEmu
+          make -C /tmp/CEmu/tests/autotester -j2 cemu-headless
+
+      - name: Prepare the calculator ROM
+        run: |
+          curl -L --fail --silent --show-error \
+            'https://raw.githubusercontent.com/Ryguy490/ShadesCe/main/ti84pse%202.zip' \
+            -o /tmp/ti84-roms.zip
+          unzip -p /tmp/ti84-roms.zip ti84pse/ti84pce/ti84pcev531.bin > /tmp/ti84pce-5.3.1.bin
+          test "$(stat -c%s /tmp/ti84pce-5.3.1.bin)" -eq 4194304
+
+      - name: Boot ROM, transfer SHADES, launch and exercise controls
+        run: |
+          set -o pipefail
+          cd "$GITHUB_WORKSPACE"
+          printf '%s\n' \
+            'run 15000' \
+            'status' \
+            'screen-hash' \
+            'send-file auto dist/SHADES.8xp' \
+            'run 1000' \
+            'launch-asm SHADES' \
+            'run 2500' \
+            'screenshot /tmp/shades-start.bmp' \
+            'screen-hash' \
+            'key left' \
+            'key right' \
+            'key 2nd' \
+            'key mode' \
+            'key mode' \
+            'run 10000' \
+            'screenshot /tmp/shades-play.bmp' \
+            'screen-hash' \
+            'quit' | /tmp/CEmu/tests/autotester/cemu-headless --rom /tmp/ti84pce-5.3.1.bin | tee /tmp/cemu-smoke.log
+          grep -q '^CEMU_HEADLESS_READY' /tmp/cemu-smoke.log
+          grep -q '^OK send-file ' /tmp/cemu-smoke.log
+          grep -q '^OK launch-asm SHADES$' /tmp/cemu-smoke.log
+          grep -q '^OK screenshot /tmp/shades-start.bmp$' /tmp/cemu-smoke.log
+          grep -q '^OK screenshot /tmp/shades-play.bmp$' /tmp/cemu-smoke.log
+          grep -q '^OK bye$' /tmp/cemu-smoke.log
+          test "$(stat -c%s /tmp/shades-start.bmp)" -gt 200000
+          test "$(stat -c%s /tmp/shades-play.bmp)" -gt 200000
+
+      - name: Upload emulator screenshots and log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shades-cemu-runtime-smoke-test
+          path: |
+            /tmp/shades-start.bmp
+            /tmp/shades-play.bmp
+            /tmp/cemu-smoke.log
+          if-no-files-found: warn
