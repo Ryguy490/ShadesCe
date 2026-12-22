@@ -405,3 +405,67 @@ GameCheckOver:
     ret
 
 game_over_limit: db 0
+
+
+; Current falling-tile state helpers.
+; GameSpawnCurrent input: A = number of available tile shades (1..8).
+; The spawn column defaults to the second column; the caller may move it.
+; GameRandomShade returns a value in the configured range 1..shade_count.
+GameSpawnCurrent:
+    ld (game_shade_count),a
+    call GameRandomShade
+    ld (current_shade),a
+    ld a,1
+    ld (current_col),a
+    ret
+
+GameRandomShade:
+    ; 8-bit maximal-length LFSR; reject values outside the configured range.
+    ld a,(game_rng)
+    rrca
+    jr nc,.rng_no_xor
+    xor 0B8h
+.rng_no_xor:
+    ld (game_rng),a
+    and 07h
+    ld b,a
+    ld a,(game_shade_count)
+    cp b
+    jr c,GameRandomShade
+    jr z,GameRandomShade
+    ld a,b
+    inc a
+    ret
+
+GameMoveCurrentLeft:
+    ld a,(current_col)
+    or a
+    ret z
+    dec a
+    ld (current_col),a
+    ret
+
+GameMoveCurrentRight:
+    ld a,(current_col)
+    cp BOARD_COLS-1
+    ret nc
+    inc a
+    ld (current_col),a
+    ret
+
+; Place the current tile at the bottom of its selected column.
+; Carry set if the column cannot accept the tile. On success, spawn the next.
+GameDropCurrent:
+    ld a,(current_col)
+    ld b,(current_shade)
+    call BoardPlaceTile
+    ret c
+    ld a,(game_shade_count)
+    call GameSpawnCurrent
+    or a
+    ret
+
+current_col:       db 1
+current_shade:     db 1
+game_rng:          db 0A5h
+game_shade_count:  db 6
