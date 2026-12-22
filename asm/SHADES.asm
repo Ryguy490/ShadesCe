@@ -40,77 +40,77 @@ start:
     ld a,0
     ld b,1
     call BoardPlaceTile
-    jr c,board_test_failed
+    jp c,board_test_failed
     ld a,0
     ld b,3
     call BoardPlaceTile
-    jr c,board_test_failed
+    jp c,board_test_failed
     ld a,0
     ld b,1
     call BoardPlaceTile
-    jr c,board_test_failed
+    jp c,board_test_failed
     ld a,1
     ld b,2
     call BoardPlaceTile
-    jr c,board_test_failed
+    jp c,board_test_failed
     ld a,1
     ld b,3
     call BoardPlaceTile
-    jr c,board_test_failed
+    jp c,board_test_failed
     ld a,1
     ld b,2
     call BoardPlaceTile
-    jr c,board_test_failed
+    jp c,board_test_failed
     ld a,2
     ld b,4
     call BoardPlaceTile
-    jr c,board_test_failed
+    jp c,board_test_failed
     ld a,2
     ld b,3
     call BoardPlaceTile
-    jr c,board_test_failed
+    jp c,board_test_failed
     ld a,2
     ld b,4
     call BoardPlaceTile
-    jr c,board_test_failed
+    jp c,board_test_failed
     ld a,3
     ld b,5
     call BoardPlaceTile
-    jr c,board_test_failed
+    jp c,board_test_failed
     ld a,3
     ld b,3
     call BoardPlaceTile
-    jr c,board_test_failed
+    jp c,board_test_failed
     ld a,3
     ld b,5
     call BoardPlaceTile
-    jr c,board_test_failed
+    jp c,board_test_failed
     ld a,(game_heights)
     cp 1
-    jr nz,board_test_failed
+    jp nz,board_test_failed
     ld a,(game_heights+1)
     cp 1
-    jr nz,board_test_failed
+    jp nz,board_test_failed
     ld a,(game_heights+2)
     cp 1
-    jr nz,board_test_failed
+    jp nz,board_test_failed
     ld a,(game_heights+3)
     cp 1
-    jr nz,board_test_failed
+    jp nz,board_test_failed
     ld a,(game_board)
     cp 2
-    jr nz,board_test_failed
+    jp nz,board_test_failed
     ld a,(game_board+16)
     cp 3
-    jr nz,board_test_failed
+    jp nz,board_test_failed
     ld a,(game_board+32)
     cp 5
-    jr nz,board_test_failed
+    jp nz,board_test_failed
     ld a,(game_board+48)
     cp 6
-    jr nz,board_test_failed
+    jp nz,board_test_failed
     ld hl,board_ok
-    jr board_test_message
+    jp board_test_message
 board_test_failed:
     ld hl,board_failed
 board_test_message:
