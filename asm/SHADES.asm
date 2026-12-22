@@ -64,3 +64,4 @@ waiting:
     db "Native executable loaded.",0
 
 include 'graphics.asm'
+include 'game.asm'
