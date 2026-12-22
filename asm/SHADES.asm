@@ -33,20 +33,80 @@ start:
     ld (fr16_color),hl
     call FillRect16
 
-    ; Verify that two adjacent equal tiles merge into one darker tile.
+    ; Build four columns with [shade 1, shade 3, shade 1].
+    ; The shared shade-3 row clears; the two shade-1 tiles in each
+    ; column then fall together and merge into shade 2.
     call BoardReset
     ld a,0
     ld b,1
     call BoardPlaceTile
     jr c,board_test_failed
     ld a,0
+    ld b,3
+    call BoardPlaceTile
+    jr c,board_test_failed
+    ld a,0
+    ld b,1
+    call BoardPlaceTile
+    jr c,board_test_failed
+    ld a,1
+    ld b,1
+    call BoardPlaceTile
+    jr c,board_test_failed
+    ld a,1
+    ld b,3
+    call BoardPlaceTile
+    jr c,board_test_failed
+    ld a,1
+    ld b,1
+    call BoardPlaceTile
+    jr c,board_test_failed
+    ld a,2
+    ld b,1
+    call BoardPlaceTile
+    jr c,board_test_failed
+    ld a,2
+    ld b,3
+    call BoardPlaceTile
+    jr c,board_test_failed
+    ld a,2
+    ld b,1
+    call BoardPlaceTile
+    jr c,board_test_failed
+    ld a,3
+    ld b,1
+    call BoardPlaceTile
+    jr c,board_test_failed
+    ld a,3
+    ld b,3
+    call BoardPlaceTile
+    jr c,board_test_failed
+    ld a,3
     ld b,1
     call BoardPlaceTile
     jr c,board_test_failed
     ld a,(game_heights)
     cp 1
     jr nz,board_test_failed
+    ld a,(game_heights+1)
+    cp 1
+    jr nz,board_test_failed
+    ld a,(game_heights+2)
+    cp 1
+    jr nz,board_test_failed
+    ld a,(game_heights+3)
+    cp 1
+    jr nz,board_test_failed
     ld a,(game_board)
+    cp 2
+    jr nz,board_test_failed
+    ld a,(game_board+16)
+    cp 2
+    jr nz,board_test_failed
+    ld a,(game_board+32)
+    cp 2
+    jr nz,board_test_failed
+    ld a,(game_board+48)
     cp 2
     jr nz,board_test_failed
     ld hl,board_ok
