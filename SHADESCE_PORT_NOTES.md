@@ -114,3 +114,31 @@ The first assembly diagnostic then exposed invalid byte-register stores in `Fill
 GitHub Actions run **50961366411** completed successfully on 2026-12-22. It produced `SHADES.8xp` (374 bytes), which was inspected and identified as a TI-83+ family assembly program file. Artifact: `SHADES-standalone-asm`.
 
 **Scope warning:** this is the first successfully assembled native executable / boot-screen smoke test. It is not yet a playable Shades port. The current program displays a standalone test screen and handles Enter/Clear; gameplay, menus, tile logic, options, persistence, and full graphics remain to be implemented and tested.
+
+
+## Native graphics foundation update — 2026-12-22
+
+The initial `FillRect8` routine was not suitable for the default TI-84 Plus CE OS display mode. The CE normally uses a 320×240, 16bpp framebuffer (two bytes per pixel), so the port now uses the native RGB565 framebuffer without switching the LCD into the graphx 8bpp palette mode.
+
+Implemented in `asm/graphics.asm`:
+
+- `FillRect16`: filled RGB565 rectangle.
+- `DrawRect16`: one-pixel rectangle outline, built from four fills.
+- `HLine16` and `VLine16`: one-pixel horizontal and vertical line helpers.
+
+The parameter block stores 24-bit x/y/width/height values and a little-endian RGB565 color word. These routines do not clip coordinates; callers must keep drawing inside the 320×240 framebuffer.
+
+The boot smoke test now draws a red rectangle using `FillRect16`. GitHub Actions run [50963056455](https://github.com/Ryguy490/ShadesCe/actions/runs/50963056455) successfully assembled the updated executable and uploaded the `SHADES-standalone-asm` artifact. This confirms assembly/package generation only. It has not yet been launched in CEmu or on calculator hardware, and it is not a playable game.
+
+## Confirmed gameplay behavior to preserve
+
+The original author's v1.3 development thread confirms that a complete row clear can trigger repeated downward movement and same-shade merges. During resolution, tiles prioritize merging downward; after a merge, the next tile above falls and attempts to merge, and this repeats until the column settles. Row clears may therefore chain through multiple rows. The author also confirms that difficulty changes the height threshold at which the game ends, and that the v1.3 options include background color, grayscale/blue/red tile themes, and Easy/Normal/Hard.
+
+Reference: https://www.cemetech.net/forum/viewtopic.php?p=262973 (posts dated 2023-12-02, 2023-12-11, and 2025-01-12).
+
+## Current implementation status
+
+- Native executable entry point: present.
+- Native RGB565 rectangle/line primitives: assembled successfully.
+- Complete game loop, menus, board state, row-clear/merge engine, scoring, difficulty handling, high-score persistence, and final screen cleanup: not yet ported.
+- Emulator and physical calculator testing: not yet performed.
