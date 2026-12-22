@@ -202,6 +202,6 @@ Implemented in `asm/prototype.asm`:
 - Landed tiles feed the existing merge, row-clear, and chain-settling engine.
 - Full-column placement failure ends the prototype run.
 
-The executable assembles successfully in GitHub Actions run [#51](https://github.com/Ryguy490/ShadesCe/actions/runs/50964460411). The `SHADES-standalone-asm` artifact is 1,304 bytes (artifact ID `17508565386`).
+The executable assembles successfully in GitHub Actions run [#54](https://github.com/Ryguy490/ShadesCe/actions/runs/50964460411). The `SHADES-standalone-asm` artifact is 1,304 bytes (artifact ID `17508565386`).
 
 **Important testing caveat:** this confirms assembly and TI-84 Plus CE program packaging only. The prototype has not yet been launched in CEmu or on calculator hardware. The board dimensions, palette, gravity rate, spawn column, and controls are provisional where they have not been confirmed from the original v1.3 source. Scoring, menus/options, pause menu, high-score persistence, difficulty-specific thresholds, ghost/landing guide, and original animations remain future work. The game should be treated as an early test prototype.
