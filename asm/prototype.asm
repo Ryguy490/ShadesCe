@@ -201,9 +201,6 @@ PrototypeRender:
     ld a,(current_col)
     ld (render_col),a
     ld a,(current_row)
-    ld b,a
-    ld a,BOARD_ROWS-1
-    sub b
     ld (render_row),a
     call PrototypeCellPosition
     ld a,(current_shade)
@@ -231,12 +228,13 @@ PrototypeRender:
 ; Compute tile top-left from render_col and top-down render_row.
 PrototypeCellPosition:
     ld a,(render_col)
-    ld hl,TILE_STEP_X
+    ld hl,0
+    ld de,TILE_STEP_X
     ld b,a
     or a
     jr z,.x_ready
 .x_loop:
-    add hl,TILE_STEP_X
+    add hl,de
     djnz .x_loop
 .x_ready:
     ld de,TILE_X
@@ -244,12 +242,13 @@ PrototypeCellPosition:
     ld (fr16_x),hl
 
     ld a,(render_row)
-    ld hl,TILE_STEP_Y
+    ld hl,0
+    ld de,TILE_STEP_Y
     ld b,a
     or a
     jr z,.y_ready
 .y_loop:
-    add hl,TILE_STEP_Y
+    add hl,de
     djnz .y_loop
 .y_ready:
     ld de,TILE_Y
@@ -289,7 +288,7 @@ prototype_title:       db "SHADES CE - NATIVE TEST",0
 prototype_controls:   db "LEFT/RIGHT move  DOWN drop",0
 prototype_game_over:  db "GAME OVER - CLEAR exits",0
 prototype_paused_text: db "PAUSED - MODE resumes",0
-prototype_palette:    dw 0xFFFF,0xFFE0,0x07FF,0x07E0,0xF81F,0xF800
+prototype_palette:    dw 0FFFFh,0FFE0h,007FFh,007E0h,0F81Fh,0F800h
 current_row:          db 0
 prototype_paused:     db 0
 prototype_over:       db 0
