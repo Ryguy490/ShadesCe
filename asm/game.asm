@@ -456,8 +456,9 @@ GameMoveCurrentRight:
 ; Place the current tile at the bottom of its selected column.
 ; Carry set if the column cannot accept the tile. On success, spawn the next.
 GameDropCurrent:
+    ld a,(current_shade)
+    ld b,a
     ld a,(current_col)
-    ld b,(current_shade)
     call BoardPlaceTile
     ret c
     ld a,(game_shade_count)
