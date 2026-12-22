@@ -142,3 +142,21 @@ Reference: https://www.cemetech.net/forum/viewtopic.php?p=262973 (posts dated 20
 - Native RGB565 rectangle/line primitives: assembled successfully.
 - Complete game loop, menus, board state, row-clear/merge engine, scoring, difficulty handling, high-score persistence, and final screen cleanup: not yet ported.
 - Emulator and physical calculator testing: not yet performed.
+
+
+## Native board engine update — 2026-12-22
+
+Added `asm/game.asm` with a first working board-state subsystem:
+
+- Four column stacks stored bottom-up in a fixed 16-cell-per-column buffer.
+- `BoardReset` clears board cells and column heights.
+- `BoardPlaceTile` inserts a nonzero shade into a selected column and reports invalid/full columns with carry set.
+- `GameResolveColumn` scans bottom-up, merges adjacent equal shades into one darker shade, shifts tiles above down, and repeats at the same index to support multi-step merges.
+- `GameResolveRows` finds a horizontal row containing the same nonzero shade in all four columns, removes it, drops tiles above, resolves vertical merges in all columns, and rescans for chain clears.
+- `GameRemoveRow` and `GameResolveAllColumns` provide the row-removal and settling passes.
+
+The game entry-point smoke test now runs a board-engine scenario: it builds four columns with a shared middle row, clears that row, and checks that the resulting falling tiles merge into the expected darker values. The test result is printed as PASS or FAIL when the executable is launched.
+
+GitHub Actions run [50963557407](https://github.com/Ryguy490/ShadesCe/actions/runs/50963557407) completed successfully and uploaded artifact `SHADES-standalone-asm` (artifact ID `17507875586`). This confirms that the expanded assembly source assembles and packages. The runtime self-test has not yet been executed in CEmu or on a calculator.
+
+**Known provisional detail:** the 16-cell storage capacity is an implementation buffer, not yet the original game's confirmed visible row count or difficulty threshold. The game-over height limits, exact tile geometry, scoring rules, menus/options, falling-tile controls, animation timing, persistent settings/high scores, and complete screen restoration still need to be ported.
