@@ -34,7 +34,7 @@ FillRect16:
 
 .fr16_x_offset:
     ld bc,(fr16_x)
-    add bc,bc
+    add hl,bc
     add hl,bc
 
 .fr16_row:
