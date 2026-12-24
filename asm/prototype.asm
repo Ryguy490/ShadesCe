@@ -306,7 +306,7 @@ PrototypeExit:
     ei
     ret
 
-prototype_title:       db "SHADES CE - NATIVE TEST",0
+prototype_title:       db "SHADES NAME OK",0
 prototype_controls:   db "LEFT/RIGHT move  2ND drop",0
 prototype_game_over:  db "GAME OVER - CLEAR exits",0
 prototype_paused_text: db "PAUSED - MODE resumes",0
