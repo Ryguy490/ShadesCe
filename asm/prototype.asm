@@ -283,7 +283,7 @@ PrototypeCellPosition:
     ld (fr16_y),hl
     ret
 
-; A = shade 1..6, returns RGB565 color in HL.
+; A = shade 1..8, returns RGB565 color in HL.
 PrototypeShadeColor:
     dec a
     add a,a
@@ -315,7 +315,7 @@ prototype_title:       db "SHADES CE - NATIVE TEST",0
 prototype_controls:   db "LEFT/RIGHT move  2ND drop",0
 prototype_game_over:  db "GAME OVER - CLEAR exits",0
 prototype_paused_text: db "PAUSED - MODE resumes",0
-prototype_palette:    dw 0FFFFh,0FFE0h,007FFh,007E0h,0F81Fh,0F800h
+prototype_palette:    dw 0FFFFh,0FFE0h,007FFh,007E0h,0F81Fh,0F800h,0780Fh,04208h
 current_row:          db 0
 prototype_paused:     db 0
 prototype_over:       db 0
