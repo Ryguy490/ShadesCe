@@ -129,8 +129,14 @@ GameResolveColumn:
     cp (hl)
     jr nz,.advance_index
 
-    ; Equal shades: darken the lower tile.
+    ; Equal shades: darken the lower tile, capped at shade 8.
+    ; The prototype palette supports eight levels; do not let cascades index
+    ; beyond it when two already-maximal tiles merge.
+    ld a,(hl)
+    cp 8
+    jr nc,.shade_capped
     inc (hl)
+.shade_capped:
 
     ; Shift all cells above the merged pair down by one.
     ; LDIR copies forward because destination is below source.
