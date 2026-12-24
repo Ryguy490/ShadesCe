@@ -81,11 +81,11 @@ jobs:
             'key right' \
             'key 2nd' \
             'key mode' \
-            'run 100' \
+            'run 1000' \
             'screenshot /tmp/shades-paused.bmp' \
             'screen-hash' \
             'key mode' \
-            'run 100' \
+            'run 1000' \
             'run 10000' \
             'screenshot /tmp/shades-play.bmp' \
             'screen-hash' \
