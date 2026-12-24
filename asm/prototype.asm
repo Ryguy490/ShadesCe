@@ -16,16 +16,11 @@ TILE_STEP_Y := 12
 GRAVITY_TICKS := 30
 
 PrototypeStart:
-    call BoardReset
-    ld a,6
-    call GameSpawnCurrent
-    xor a
-    ld (current_row),a
-    ld a,0
-    ld (prototype_paused),a
-    ld (prototype_over),a
-    ld (prototype_tick),a
-    call PrototypeRender
+    call ti.ClrScrnFull
+    call ti.HomeUp
+    ld hl,prototype_title
+    call ti.PutS
+    ret
 
 PrototypeLoop:
     call ti.GetCSC
