@@ -7,12 +7,6 @@ on:
       - 'asm/**'
       - '.github/workflows/**'
       - 'SHADESCE_PORT_NOTES.md'
-  push:
-    branches: [standalone-native-asm]
-    paths:
-      - 'asm/**'
-      - '.github/workflows/**'
-      - 'SHADESCE_PORT_NOTES.md'
   workflow_dispatch:
 
 jobs:
