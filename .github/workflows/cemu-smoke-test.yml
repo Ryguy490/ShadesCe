@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build SHADES and a known-good launch probe
+      - name: Build SHADES and known-good launch probes
         working-directory: asm
         run: |
           mkdir -p bin ../dist
@@ -27,9 +27,9 @@ jobs:
           ./bin/fasmg SHADES.asm ../dist/SHADES.8xp
           ./bin/fasmg hello-test.asm ../dist/HELLO.8xp
           ./bin/fasmg shades-name-probe.asm ../dist/SHADES-PROBE.8xp
-          test -s ../dist/SHADES-PROBE.8xp
           test -s ../dist/SHADES.8xp
           test -s ../dist/HELLO.8xp
+          test -s ../dist/SHADES-PROBE.8xp
 
       - name: Build CEmu headless runner
         run: |
@@ -46,7 +46,7 @@ jobs:
           unzip -p /tmp/ti84-roms.zip ti84pse/ti84pce/ti84pcev531.bin > /tmp/ti84pce-5.3.1.bin
           test "$(stat -c%s /tmp/ti84pce-5.3.1.bin)" -eq 4194304
 
-      - name: Boot ROM, prove ASM launch, test SHADES controls and exit
+      - name: Boot ROM, verify ASM launch, test SHADES and exit
         run: |
           set -o pipefail
           cd "$GITHUB_WORKSPACE"
@@ -97,8 +97,9 @@ jobs:
           grep -q '^CEMU_HEADLESS_READY' /tmp/cemu-smoke.log
           grep -q '^OK send-file dist/HELLO.8xp$' /tmp/cemu-smoke.log
           grep -q '^OK launch-asm HELLO$' /tmp/cemu-smoke.log
-          grep -q '^OK send-file dist/SHADES-PROBE.8xp
+          grep -q '^OK send-file dist/SHADES-PROBE.8xp$' /tmp/cemu-smoke.log
           grep -q '^OK launch-asm SHADES$' /tmp/cemu-smoke.log
+          grep -q '^OK send-file dist/SHADES.8xp$' /tmp/cemu-smoke.log
           grep -q '^OK bye$' /tmp/cemu-smoke.log
           awk '/^OK screen-hash / {print $3}' /tmp/cemu-smoke.log > /tmp/screen-hashes.txt
           test "$(wc -l < /tmp/screen-hashes.txt)" -eq 7
@@ -138,87 +139,6 @@ jobs:
             /tmp/shades-name-probe.bmp
             /tmp/shades-start.bmp
             /tmp/shades-paused.bmp
-            /tmp/shades-play.bmp
-            /tmp/shades-exit.bmp
-            /tmp/cemu-smoke.log
-          if-no-files-found: warn
- /tmp/cemu-smoke.log
-          grep -q '^OK send-file dist/SHADES.8xp
-          grep -q '^OK launch-asm SHADES$' /tmp/cemu-smoke.log
-          grep -q '^OK bye$' /tmp/cemu-smoke.log
-          awk '/^OK screen-hash / {print $3}' /tmp/cemu-smoke.log > /tmp/screen-hashes.txt
-          test "$(wc -l < /tmp/screen-hashes.txt)" -eq 6
-          h1=$(sed -n '1p' /tmp/screen-hashes.txt)
-          h2=$(sed -n '2p' /tmp/screen-hashes.txt)
-          h3=$(sed -n '3p' /tmp/screen-hashes.txt)
-          h4=$(sed -n '4p' /tmp/screen-hashes.txt)
-          h5=$(sed -n '5p' /tmp/screen-hashes.txt)
-          h6=$(sed -n '6p' /tmp/screen-hashes.txt)
-          test "$h1" != "$h2"
-          test "$h2" != "$h3"
-          test "$h3" != "$h4"
-          test "$h4" != "$h5"
-          test "$h5" != "$h6"
-          tesseract /tmp/hello-probe.bmp stdout 2>/dev/null | grep -qi "HELLO WORKS"
-          tesseract /tmp/shades-name-probe.bmp stdout 2>/dev/null | grep -qi "SHADES NAME OK"
-          tesseract /tmp/shades-start.bmp stdout 2>/dev/null | grep -qi "SHADES CE"
-          tesseract /tmp/shades-play.bmp stdout 2>/dev/null | grep -qi "SHADES CE"
-          if tesseract /tmp/shades-exit.bmp stdout 2>/dev/null | grep -qi "SHADES CE"; then exit 1; fi
-          test "$(stat -c%s /tmp/hello-probe.bmp)" -gt 200000
-          test "$(stat -c%s /tmp/shades-name-probe.bmp)" -gt 200000
-          test "$(stat -c%s /tmp/shades-start.bmp)" -gt 200000
-          test "$(stat -c%s /tmp/shades-play.bmp)" -gt 200000
-          test "$(stat -c%s /tmp/shades-exit.bmp)" -gt 200000
-
-      - name: Upload emulator screenshots and log
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: shades-cemu-runtime-smoke-test
-          path: |
-            /tmp/hello-probe.bmp
-            /tmp/shades-name-probe.bmp
-            /tmp/shades-start.bmp
-            /tmp/shades-play.bmp
-            /tmp/shades-exit.bmp
-            /tmp/cemu-smoke.log
-          if-no-files-found: warn
- /tmp/cemu-smoke.log
-          grep -q '^OK launch-asm SHADES$' /tmp/cemu-smoke.log
-          grep -q '^OK bye$' /tmp/cemu-smoke.log
-          awk '/^OK screen-hash / {print $3}' /tmp/cemu-smoke.log > /tmp/screen-hashes.txt
-          test "$(wc -l < /tmp/screen-hashes.txt)" -eq 6
-          h1=$(sed -n '1p' /tmp/screen-hashes.txt)
-          h2=$(sed -n '2p' /tmp/screen-hashes.txt)
-          h3=$(sed -n '3p' /tmp/screen-hashes.txt)
-          h4=$(sed -n '4p' /tmp/screen-hashes.txt)
-          h5=$(sed -n '5p' /tmp/screen-hashes.txt)
-          h6=$(sed -n '6p' /tmp/screen-hashes.txt)
-          test "$h1" != "$h2"
-          test "$h2" != "$h3"
-          test "$h3" != "$h4"
-          test "$h4" != "$h5"
-          test "$h5" != "$h6"
-          tesseract /tmp/hello-probe.bmp stdout 2>/dev/null | grep -qi "HELLO WORKS"
-          tesseract /tmp/shades-name-probe.bmp stdout 2>/dev/null | grep -qi "SHADES NAME OK"
-          tesseract /tmp/shades-start.bmp stdout 2>/dev/null | grep -qi "SHADES CE"
-          tesseract /tmp/shades-play.bmp stdout 2>/dev/null | grep -qi "SHADES CE"
-          if tesseract /tmp/shades-exit.bmp stdout 2>/dev/null | grep -qi "SHADES CE"; then exit 1; fi
-          test "$(stat -c%s /tmp/hello-probe.bmp)" -gt 200000
-          test "$(stat -c%s /tmp/shades-name-probe.bmp)" -gt 200000
-          test "$(stat -c%s /tmp/shades-start.bmp)" -gt 200000
-          test "$(stat -c%s /tmp/shades-play.bmp)" -gt 200000
-          test "$(stat -c%s /tmp/shades-exit.bmp)" -gt 200000
-
-      - name: Upload emulator screenshots and log
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: shades-cemu-runtime-smoke-test
-          path: |
-            /tmp/hello-probe.bmp
-            /tmp/shades-name-probe.bmp
-            /tmp/shades-start.bmp
             /tmp/shades-play.bmp
             /tmp/shades-exit.bmp
             /tmp/cemu-smoke.log
