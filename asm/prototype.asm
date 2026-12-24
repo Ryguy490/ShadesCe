@@ -16,7 +16,6 @@ TILE_STEP_Y := 12
 GRAVITY_TICKS := 30
 
 PrototypeStart:
-    call ti.RunIndicOff
     call BoardReset
     ld a,6
     call GameSpawnCurrent
