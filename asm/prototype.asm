@@ -8,7 +8,7 @@
 ; full-row-clear engine in game.asm.
 
 TILE_X := 128
-TILE_Y := 32
+TILE_Y := 36
 TILE_W := 14
 TILE_H := 10
 TILE_STEP_X := 16
@@ -166,7 +166,7 @@ PrototypeRender:
     ; Outer playfield border.
     ld hl,126
     ld (fr16_x),hl
-    ld hl,30
+    ld hl,34
     ld (fr16_y),hl
     ld hl,68
     ld (fr16_w),hl
