@@ -36,7 +36,7 @@ jobs:
       - name: Build CEmu headless runner
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential git unzip
+          sudo apt-get install -y build-essential git unzip tesseract-ocr
           git clone --depth 1 https://github.com/CE-Programming/CEmu.git /tmp/CEmu
           make -C /tmp/CEmu/tests/autotester -j2 cemu-headless
 
@@ -87,6 +87,9 @@ jobs:
           test "${hashes[0]}" != "${hashes[1]}"
           test "${hashes[1]}" != "${hashes[2]}"
           test "${hashes[2]}" != "${hashes[3]}"
+          tesseract /tmp/shades-start.bmp stdout 2>/dev/null | grep -qi "SHADES CE"
+          tesseract /tmp/shades-play.bmp stdout 2>/dev/null | grep -qi "SHADES CE"
+          if tesseract /tmp/shades-exit.bmp stdout 2>/dev/null | grep -qi "SHADES CE"; then exit 1; fi
           test "$(stat -c%s /tmp/shades-start.bmp)" -gt 200000
           test "$(stat -c%s /tmp/shades-play.bmp)" -gt 200000
           test "$(stat -c%s /tmp/shades-exit.bmp)" -gt 200000
