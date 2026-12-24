@@ -42,9 +42,11 @@ PrototypeLoop:
     call PrototypeRender
     jr .tick
 .not_mode:
+    ld b,a
     ld a,(prototype_paused)
     or a
     jr nz,.tick
+    ld a,b
     cp ti.skLeft
     jr nz,.not_left
     call GameMoveCurrentLeft
