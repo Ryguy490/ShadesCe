@@ -156,6 +156,7 @@ PrototypeRender:
     call ti.NewLine
     ld hl,prototype_controls
     call ti.PutS
+    ret                     ; TEMP: isolate startup/text from framebuffer renderer
 
     ; Outer playfield border.
     ld hl,126
