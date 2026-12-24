@@ -3,11 +3,8 @@ include 'include/tiformat.inc'
 include 'include/ti84pceg.inc'
 format ti archived executable protected program 'SHADES'
 
-; Standalone native eZ80 SHADES CE prototype.
-
-start:
-    jp PrototypeStart
-
+; The prototype startup is the executable entrypoint. Keep it first in the
+; image so the OS enters it directly without an intermediate absolute jump.
+include 'prototype.asm'
 include 'graphics.asm'
 include 'game.asm'
-include 'prototype.asm'
