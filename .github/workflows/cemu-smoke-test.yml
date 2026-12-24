@@ -56,10 +56,11 @@ jobs:
             'run 15000' \
             'status' \
             'screen-hash' \
-            'send-file auto dist/SHADES.8xp' \
+            'send-file ram dist/SHADES.8xp' \
             'run 1000' \
             'launch-asm SHADES' \
             'run 2500' \
+            'regs' \
             'screenshot /tmp/shades-start.bmp' \
             'screen-hash' \
             'key left' \
