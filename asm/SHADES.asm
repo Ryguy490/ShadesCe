@@ -1,7 +1,7 @@
 include 'include/ez80.inc'
 include 'include/tiformat.inc'
 include 'include/ti84pceg.inc'
-format ti executable 'SHADES'
+format ti archived executable protected program 'SHADES'
 
 ; Standalone native eZ80 SHADES CE prototype.
 
