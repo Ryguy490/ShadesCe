@@ -8,7 +8,7 @@
 ; full-row-clear engine in game.asm.
 
 TILE_X := 128
-TILE_Y := 24
+TILE_Y := 32
 TILE_W := 14
 TILE_H := 10
 TILE_STEP_X := 16
@@ -16,11 +16,16 @@ TILE_STEP_Y := 12
 GRAVITY_TICKS := 30
 
 PrototypeStart:
-    call ti.ClrLCDFull
-    call ti.HomeUp
-    ld hl,prototype_title
-    call ti.PutS
-    ret
+    call BoardReset
+    ld a,6
+    call GameSpawnCurrent
+    xor a
+    ld (current_row),a
+    ld a,0
+    ld (prototype_paused),a
+    ld (prototype_over),a
+    ld (prototype_tick),a
+    call PrototypeRender
 
 PrototypeLoop:
     call ti.GetCSC
@@ -144,19 +149,24 @@ PrototypeLandCurrent:
 
 ; Full redraw. Board data is stored bottom-up; screen rows are top-down.
 PrototypeRender:
-    call ti.ClrScrn
+    call ti.ClrLCDFull
     call ti.HomeUp
     ld hl,prototype_title
     call ti.PutS
     call ti.NewLine
     ld hl,prototype_controls
     call ti.PutS
-    ret                     ; TEMP: isolate startup/text from framebuffer renderer
+    call ti.NewLine
+    ld hl,prototype_controls2
+    call ti.PutS
+    call ti.NewLine
+    ld hl,prototype_controls3
+    call ti.PutS
 
     ; Outer playfield border.
     ld hl,126
     ld (fr16_x),hl
-    ld hl,22
+    ld hl,30
     ld (fr16_y),hl
     ld hl,68
     ld (fr16_w),hl
@@ -237,6 +247,9 @@ PrototypeRender:
     call ti.NewLine
     ld hl,prototype_game_over
     call ti.PutS
+    call ti.NewLine
+    ld hl,prototype_clear_exit
+    call ti.PutS
     ret
 .paused_overlay:
     ld a,(prototype_paused)
@@ -244,6 +257,9 @@ PrototypeRender:
     ret z
     call ti.NewLine
     ld hl,prototype_paused_text
+    call ti.PutS
+    call ti.NewLine
+    ld hl,prototype_resume_text
     call ti.PutS
     ret
 
@@ -301,15 +317,19 @@ PrototypeDrawTile:
     ret
 
 PrototypeExit:
-    call ti.ClrScrn
+    call ti.ClrLCDFull
     call ti.DrawStatusBar
     ei
     ret
 
-prototype_title:       db "SHADES NAME OK",0
-prototype_controls:   db "LEFT/RIGHT move  2ND drop",0
-prototype_game_over:  db "GAME OVER - CLEAR exits",0
-prototype_paused_text: db "PAUSED - MODE resumes",0
+prototype_title:        db "SHADES CE",0
+prototype_controls:    db "L/R MOVE",0
+prototype_controls2:   db "2ND DROP",0
+prototype_controls3:   db "MODE PAUSE",0
+prototype_game_over:   db "GAME OVER",0
+prototype_clear_exit:  db "CLEAR EXIT",0
+prototype_paused_text: db "PAUSED",0
+prototype_resume_text: db "MODE RESUME",0
 prototype_palette:    dw 0FFFFh,0FFE0h,007FFh,007E0h,0F81Fh,0F800h,0780Fh,04208h
 current_row:          db 0
 prototype_paused:     db 0
