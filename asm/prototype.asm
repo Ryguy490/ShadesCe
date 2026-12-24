@@ -34,6 +34,17 @@ PrototypeLoop:
     jr z,.tick
     cp ti.skClear
     jp z,PrototypeExit
+    cp ti.skMode
+    jr nz,.not_mode
+    ld a,(prototype_paused)
+    xor 1
+    ld (prototype_paused),a
+    call PrototypeRender
+    jr .tick
+.not_mode:
+    ld a,(prototype_paused)
+    or a
+    jr nz,.tick
     cp ti.skLeft
     jr nz,.not_left
     call GameMoveCurrentLeft
@@ -57,12 +68,6 @@ PrototypeLoop:
     call PrototypeRender
     jr .tick
 .not_drop:
-    cp ti.skMode
-    jr nz,.tick
-    ld a,(prototype_paused)
-    xor 1
-    ld (prototype_paused),a
-    call PrototypeRender
 
 .tick:
     call ti.Delay10ms
@@ -93,6 +98,12 @@ PrototypeGravity:
     ld e,a
     add hl,de
     ld a,(hl)
+    cp BOARD_ROWS
+    jr c,.column_has_room
+    ld a,1
+    ld (prototype_over),a
+    ret
+.column_has_room:
     ld b,a
     ld a,BOARD_ROWS-1
     sub b
