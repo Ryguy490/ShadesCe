@@ -1,0 +1,145 @@
+name: CEmu headless runtime smoke test
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'asm/**'
+      - '.github/workflows/**'
+      - 'SHADESCE_PORT_NOTES.md'
+  workflow_dispatch:
+
+jobs:
+  cemu-smoke-test:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build SHADES and known-good launch probes
+        working-directory: asm
+        run: |
+          mkdir -p bin ../dist
+          curl -L --fail --silent --show-error \
+            https://raw.githubusercontent.com/CE-Programming/asm-docs/master/programs/fasmg-linux \
+            -o bin/fasmg
+          chmod +x bin/fasmg
+          ./bin/fasmg SHADES.asm ../dist/SHADES.8xp
+          ./bin/fasmg hello-test.asm ../dist/HELLO.8xp
+          ./bin/fasmg shades-name-probe.asm ../dist/SHADES-PROBE.8xp
+          test -s ../dist/SHADES.8xp
+          test -s ../dist/HELLO.8xp
+          test -s ../dist/SHADES-PROBE.8xp
+
+      - name: Build CEmu headless runner
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential git unzip tesseract-ocr
+          git clone --depth 1 https://github.com/CE-Programming/CEmu.git /tmp/CEmu
+          make -C /tmp/CEmu/tests/autotester -j2 cemu-headless
+
+      - name: Prepare the calculator ROM
+        run: |
+          curl -L --fail --silent --show-error \
+            'https://raw.githubusercontent.com/Ryguy490/ShadesCe/main/ti84pse%202.zip' \
+            -o /tmp/ti84-roms.zip
+          unzip -p /tmp/ti84-roms.zip ti84pse/ti84pce/ti84pcev531.bin > /tmp/ti84pce-5.3.1.bin
+          test "$(stat -c%s /tmp/ti84pce-5.3.1.bin)" -eq 4194304
+
+      - name: Boot ROM, verify ASM launch, test SHADES and exit
+        run: |
+          set -o pipefail
+          cd "$GITHUB_WORKSPACE"
+          printf '%s\n' \
+            'run 15000' \
+            'status' \
+            'screen-hash' \
+            'send-file ram dist/HELLO.8xp' \
+            'run 1000' \
+            'launch-asm HELLO' \
+            'run 1000' \
+            'screenshot /tmp/hello-probe.bmp' \
+            'screen-hash' \
+            'key clear' \
+            'run 500' \
+            'send-file ram dist/SHADES-PROBE.8xp' \
+            'run 1000' \
+            'launch-asm SHADES' \
+            'run 1000' \
+            'screenshot /tmp/shades-name-probe.bmp' \
+            'screen-hash' \
+            'key clear' \
+            'run 500' \
+            'send-file ram dist/SHADES.8xp' \
+            'run 1000' \
+            'launch-asm SHADES' \
+            'run 2500' \
+            'regs' \
+            'screenshot /tmp/shades-start.bmp' \
+            'screen-hash' \
+            'key left' \
+            'key right' \
+            'key 2nd' \
+            'key mode' \
+            'run 1000' \
+            'screenshot /tmp/shades-paused.bmp' \
+            'screen-hash' \
+            'key mode' \
+            'run 1000' \
+            'run 10000' \
+            'screenshot /tmp/shades-play.bmp' \
+            'screen-hash' \
+            'key clear' \
+            'run 1000' \
+            'screenshot /tmp/shades-exit.bmp' \
+            'screen-hash' \
+            'quit' | /tmp/CEmu/tests/autotester/cemu-headless --rom /tmp/ti84pce-5.3.1.bin | tee /tmp/cemu-smoke.log
+          grep -q '^CEMU_HEADLESS_READY' /tmp/cemu-smoke.log
+          grep -q '^OK send-file dist/HELLO.8xp$' /tmp/cemu-smoke.log
+          grep -q '^OK launch-asm HELLO$' /tmp/cemu-smoke.log
+          grep -q '^OK send-file dist/SHADES-PROBE.8xp$' /tmp/cemu-smoke.log
+          grep -q '^OK launch-asm SHADES$' /tmp/cemu-smoke.log
+          grep -q '^OK send-file dist/SHADES.8xp$' /tmp/cemu-smoke.log
+          grep -q '^OK bye$' /tmp/cemu-smoke.log
+          awk '/^OK screen-hash / {print $3}' /tmp/cemu-smoke.log > /tmp/screen-hashes.txt
+          test "$(wc -l < /tmp/screen-hashes.txt)" -eq 7
+          h1=$(sed -n '1p' /tmp/screen-hashes.txt)
+          h2=$(sed -n '2p' /tmp/screen-hashes.txt)
+          h3=$(sed -n '3p' /tmp/screen-hashes.txt)
+          h4=$(sed -n '4p' /tmp/screen-hashes.txt)
+          h5=$(sed -n '5p' /tmp/screen-hashes.txt)
+          h6=$(sed -n '6p' /tmp/screen-hashes.txt)
+          h7=$(sed -n '7p' /tmp/screen-hashes.txt)
+          test "$h1" != "$h2"
+          test "$h2" != "$h3"
+          test "$h3" != "$h4"
+          test "$h4" != "$h5"
+          test "$h5" != "$h6"
+          test "$h6" != "$h7"
+          tesseract /tmp/hello-probe.bmp stdout 2>/dev/null | grep -qi "HELLO WORKS"
+          tesseract /tmp/shades-name-probe.bmp stdout 2>/dev/null | grep -qi "SHADES NAME OK"
+          tesseract /tmp/shades-start.bmp stdout 2>/dev/null | grep -qi "SHADES CE"
+          tesseract /tmp/shades-paused.bmp stdout 2>/dev/null | grep -qi "PAUSED"
+          tesseract /tmp/shades-play.bmp stdout 2>/dev/null | grep -qi "SHADES CE"
+          if tesseract /tmp/shades-exit.bmp stdout 2>/dev/null | grep -qi "SHADES CE"; then exit 1; fi
+          test "$(stat -c%s /tmp/hello-probe.bmp)" -gt 200000
+          test "$(stat -c%s /tmp/shades-name-probe.bmp)" -gt 200000
+          test "$(stat -c%s /tmp/shades-start.bmp)" -gt 200000
+          test "$(stat -c%s /tmp/shades-paused.bmp)" -gt 200000
+          test "$(stat -c%s /tmp/shades-play.bmp)" -gt 200000
+          test "$(stat -c%s /tmp/shades-exit.bmp)" -gt 200000
+
+      - name: Upload emulator screenshots and log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shades-cemu-runtime-smoke-test
+          path: |
+            /tmp/hello-probe.bmp
+            /tmp/shades-name-probe.bmp
+            /tmp/shades-start.bmp
+            /tmp/shades-paused.bmp
+            /tmp/shades-play.bmp
+            /tmp/shades-exit.bmp
+            /tmp/cemu-smoke.log
+          if-no-files-found: warn

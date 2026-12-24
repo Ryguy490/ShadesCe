@@ -1,0 +1,36 @@
+name: Build Shades CE standalone ASM
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'asm/**'
+      - '.github/workflows/build-shadesce.yml'
+  push:
+    branches: [standalone-native-asm]
+    paths:
+      - 'asm/**'
+      - '.github/workflows/build-shadesce.yml'
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install matching FASMG-eZ80 assembler
+        working-directory: asm
+        run: |
+          mkdir -p bin
+          curl -L --fail --silent --show-error \
+            https://raw.githubusercontent.com/CE-Programming/asm-docs/master/programs/fasmg-linux \
+            -o bin/fasmg
+          chmod +x bin/fasmg
+      - name: Assemble executable
+        working-directory: asm
+        run: |
+          mkdir -p ../dist
+          ./bin/fasmg SHADES.asm ../dist/SHADES.8xp
+          test -s ../dist/SHADES.8xp
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SHADES-standalone-asm
+          path: dist/SHADES.8xp
