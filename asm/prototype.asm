@@ -16,7 +16,7 @@ TILE_STEP_Y := 12
 GRAVITY_TICKS := 30
 
 PrototypeStart:
-    call ti.ClrScrnFull
+    call ti.ClrLCDFull
     call ti.HomeUp
     ld hl,prototype_title
     call ti.PutS
