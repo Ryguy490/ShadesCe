@@ -26,6 +26,8 @@ jobs:
           chmod +x bin/fasmg
           ./bin/fasmg SHADES.asm ../dist/SHADES.8xp
           ./bin/fasmg hello-test.asm ../dist/HELLO.8xp
+          ./bin/fasmg shades-name-probe.asm ../dist/SHADES-PROBE.8xp
+          test -s ../dist/SHADES-PROBE.8xp
           test -s ../dist/SHADES.8xp
           test -s ../dist/HELLO.8xp
 
@@ -60,6 +62,14 @@ jobs:
             'screen-hash' \
             'key clear' \
             'run 500' \
+            'send-file ram dist/SHADES-PROBE.8xp' \
+            'run 1000' \
+            'launch-asm SHADES' \
+            'run 1000' \
+            'screenshot /tmp/shades-name-probe.bmp' \
+            'screen-hash' \
+            'key clear' \
+            'run 500' \
             'send-file ram dist/SHADES.8xp' \
             'run 1000' \
             'launch-asm SHADES' \
@@ -87,21 +97,25 @@ jobs:
           grep -q '^OK launch-asm SHADES$' /tmp/cemu-smoke.log
           grep -q '^OK bye$' /tmp/cemu-smoke.log
           awk '/^OK screen-hash / {print $3}' /tmp/cemu-smoke.log > /tmp/screen-hashes.txt
-          test "$(wc -l < /tmp/screen-hashes.txt)" -eq 5
+          test "$(wc -l < /tmp/screen-hashes.txt)" -eq 6
           h1=$(sed -n '1p' /tmp/screen-hashes.txt)
           h2=$(sed -n '2p' /tmp/screen-hashes.txt)
           h3=$(sed -n '3p' /tmp/screen-hashes.txt)
           h4=$(sed -n '4p' /tmp/screen-hashes.txt)
           h5=$(sed -n '5p' /tmp/screen-hashes.txt)
+          h6=$(sed -n '6p' /tmp/screen-hashes.txt)
           test "$h1" != "$h2"
           test "$h2" != "$h3"
           test "$h3" != "$h4"
           test "$h4" != "$h5"
+          test "$h5" != "$h6"
           tesseract /tmp/hello-probe.bmp stdout 2>/dev/null | grep -qi "HELLO WORKS"
+          tesseract /tmp/shades-name-probe.bmp stdout 2>/dev/null | grep -qi "SHADES NAME OK"
           tesseract /tmp/shades-start.bmp stdout 2>/dev/null | grep -qi "SHADES CE"
           tesseract /tmp/shades-play.bmp stdout 2>/dev/null | grep -qi "SHADES CE"
           if tesseract /tmp/shades-exit.bmp stdout 2>/dev/null | grep -qi "SHADES CE"; then exit 1; fi
           test "$(stat -c%s /tmp/hello-probe.bmp)" -gt 200000
+          test "$(stat -c%s /tmp/shades-name-probe.bmp)" -gt 200000
           test "$(stat -c%s /tmp/shades-start.bmp)" -gt 200000
           test "$(stat -c%s /tmp/shades-play.bmp)" -gt 200000
           test "$(stat -c%s /tmp/shades-exit.bmp)" -gt 200000
@@ -113,6 +127,7 @@ jobs:
           name: shades-cemu-runtime-smoke-test
           path: |
             /tmp/hello-probe.bmp
+            /tmp/shades-name-probe.bmp
             /tmp/shades-start.bmp
             /tmp/shades-play.bmp
             /tmp/shades-exit.bmp
