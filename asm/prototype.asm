@@ -172,7 +172,7 @@ PrototypeRender:
     ld (fr16_w),hl
     ld hl,196
     ld (fr16_h),hl
-    ld hl,0FFFFh
+    ld hl,04208h
     ld (fr16_color),hl
     call DrawRect16
 
@@ -309,11 +309,24 @@ PrototypeShadeColor:
     ret
 
 PrototypeDrawTile:
+    ; Preserve the shade fill color, then add a dark outline so light tiles
+    ; remain visible against the white calculator background.
+    ld hl,(fr16_color)
+    ld (tile_color),hl
     ld hl,TILE_W
     ld (fr16_w),hl
     ld hl,TILE_H
     ld (fr16_h),hl
     call FillRect16
+    ld hl,04208h
+    ld (fr16_color),hl
+    ld hl,TILE_W
+    ld (fr16_w),hl
+    ld hl,TILE_H
+    ld (fr16_h),hl
+    call DrawRect16
+    ld hl,(tile_color)
+    ld (fr16_color),hl
     ret
 
 PrototypeExit:
@@ -339,3 +352,4 @@ render_col:           db 0
 render_row:           db 0
 render_shade:         db 0
 render_base:          dd 0
+tile_color:           dd 0
